@@ -118,17 +118,20 @@ module CounterHelper
     end
 
     def configure(options = {})
-      Config.configure(options)
+      Config.configure(options).tap do
+        @counter_list = @counter_list_lock = nil
+        @counter_list_key = @counter_list_lock_key = @counter_slice_prefix = nil
+      end
     end
 
     protected
 
     def counter_list
-      @counter_list ||= Redis::SortedSet.new(COUNTER_LIST_KEY, redis)
+      @counter_list ||= Redis::SortedSet.new(counter_list_key, redis)
     end
 
     def counter_list_lock
-      @counter_list_lock ||= Redis::Lock.new(COUNTER_LIST_LOCK_KEY, redis, timeout: 0, expiration: 60)
+      @counter_list_lock ||= Redis::Lock.new(counter_list_lock_key, redis, timeout: 0, expiration: 60)
     end
 
     # =================================================================

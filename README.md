@@ -73,6 +73,14 @@ Here's a full listing of all of the things you can configure:
 | `logger`        | `Logger.new(STDOUT)` | The logger CounterHelper should use for logging          |
 | `log_formatter` | `nil`                | See [Logging](#logging)                                  |
 
+When upgrading an installation with `redis_prefix`, the counter registry and
+its lock now use the same prefix as the counter slices. Pause writers and
+readers during the switch. If the old `counter_helper:counter_list` belongs
+to this application alone, migrate its sorted set to
+`<prefix>:counter_helper:counter_list` while preserving scores. For a shared
+registry, copy only this application's members and scores. Let the old lock
+expire. Installations without a prefix keep their existing keys.
+
 By default, CounterHelper requires an explicit Redis connection to be configured. You can configure it using the `redis` option, or by setting `Redis::RedisHelper.redis = Redis.new(...)` directly before using CounterHelper.
 
 ```ruby
