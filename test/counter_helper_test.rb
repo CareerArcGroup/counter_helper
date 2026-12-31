@@ -28,6 +28,28 @@ class CounterHelperTest < Minitest::Test
     TestHelper.unregister_keys
   end
 
+  def test_redis_prefix_isolates_the_registry_and_lock
+    key = TestHelper.create_key("shared")
+    assert_equal "counter_helper:counter_list", CounterHelper.send(:counter_list).key
+
+    CounterHelper.configure(redis_prefix: "first")
+    assert_equal 1, CounterHelper.increment(key)
+    first_lock = CounterHelper.send(:counter_list_lock)
+    assert_equal "first:counter_helper:counter_list_lock", first_lock.key
+    assert_equal "first:counter_helper:counter_list", CounterHelper.send(:counter_list).key
+
+    CounterHelper.configure(redis_prefix: "second")
+    refute CounterHelper.has_counter?(key)
+    assert_equal 1, CounterHelper.increment(key)
+    assert_equal "second:counter_helper:counter_list_lock", CounterHelper.send(:counter_list_lock).key
+  ensure
+    ["first", "second"].each do |prefix|
+      CounterHelper.configure(redis_prefix: prefix)
+      CounterHelper.send(:unregister, key)
+    end
+    CounterHelper.configure
+  end
+
   def test_increment
     apple_key = TestHelper.create_key("apples")
 
